@@ -17,7 +17,7 @@ export function buildPlan({topics,start,days,minutes}){
  return {id:i,date:[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-'),topic,done:false,tasks:[`Learn and write notes on ${topic} (${Math.round(minutes*.45)} min)`,`Practice ${topic} with exercises or worked examples (${Math.round(minutes*.35)} min)`,`Recall ${i?list[Math.min(list.length-1,Math.floor((i-1)*list.length/days))]:topic} without notes (${minutes-Math.round(minutes*.45)-Math.round(minutes*.35)} min)`]};
  });
 }
-export async function ask(messages,context=''){
- const r=await fetch('/api/study',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,context}),signal:AbortSignal.timeout(55000)});
+export async function ask(messages,context='',task='chat'){
+ const r=await fetch('/api/study',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,context,task}),signal:AbortSignal.timeout(55000)});
  const data=await r.json().catch(()=>({error:'The AI endpoint is unavailable.'}));if(!r.ok)throw Error(data.error||'Request failed.');return data.text;
 }
