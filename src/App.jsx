@@ -1,71 +1,10 @@
-import ChatBox from "./components/ChatBox";
-import PdfSummarizer from "./components/PdfSummarizer";
-import Presentation from "./components/Presentation";
-import StudyPlanner from "./components/StudyPlanner";
-
-function App() {
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 text-white">
-      <nav className="flex items-center justify-between border-b border-slate-800 px-10 py-6">
-        <h1 className="text-3xl font-bold text-purple-400">StudyForge AI</h1>
-
-        <div className="flex gap-6 text-slate-300">
-          <a href="#">Home</a>
-          <a href="#features">Features</a>
-          <a href="#about">About</a>
-        </div>
-      </nav>
-
-      <section className="mt-24 flex flex-col items-center px-6 text-center">
-        <h1 className="max-w-4xl text-6xl font-bold leading-tight">
-          Your AI Powered
-          <span className="text-purple-400"> Study Companion</span>
-        </h1>
-
-        <p className="mt-6 max-w-2xl text-xl text-slate-400">
-          Plan your studies, ask questions, summarize notes and keep your
-          learning in one place.
-        </p>
-
-        <div className="mt-8 flex gap-4">
-          <a href="#features" className="rounded-2xl bg-purple-600 px-8 py-4 font-semibold hover:bg-purple-700">
-            Get Started
-          </a>
-          <a href="#about" className="rounded-2xl border border-slate-700 px-8 py-4 hover:border-purple-500">
-            Learn More
-          </a>
-        </div>
-      </section>
-
-      <section id="features" className="mt-24 grid gap-8 px-10 pb-16 md:grid-cols-3">
-        <div className="rounded-3xl bg-slate-800 p-8">
-          <h2 className="mb-4 text-2xl font-bold text-purple-400">AI Chat</h2>
-          <p className="text-slate-300">
-            Ask simple coding and study questions and get an instant reply.
-          </p>
-        </div>
-
-        <div className="rounded-3xl bg-slate-800 p-8">
-          <h2 className="mb-4 text-2xl font-bold text-purple-400">Study Planner</h2>
-          <p className="text-slate-300">
-            Enter a goal and get a basic weekly study plan.
-          </p>
-        </div>
-
-        <div className="rounded-3xl bg-slate-800 p-8">
-          <h2 className="mb-4 text-2xl font-bold text-purple-400">Notes Summarizer</h2>
-          <p className="text-slate-300">
-            Upload a PDF and view the sample summary section.
-          </p>
-        </div>
-      </section>
-
-      <ChatBox />
-      <StudyPlanner />
-      <PdfSummarizer />
-      <Presentation />
-    </div>
-  );
+import { useEffect, useState } from 'react';
+import ChatBox from './components/ChatBox';
+import PdfSummarizer from './components/PdfSummarizer';
+import StudyPlanner from './components/StudyPlanner';
+import Presentation from './components/Presentation';
+export default function App(){
+ const [tab,setTab]=useState('notes'),[pages,setPages]=useState([]),[configured,setConfigured]=useState(null);
+ useEffect(()=>{fetch('/api/study').then(r=>r.json()).then(d=>setConfigured(d.configured)).catch(()=>setConfigured(false));},[]);
+ return <><header><a className="brand" href="#">StudyForge<span>AI</span></a><span className="status">{configured===null?'Checking AI connection…':configured?'Gemini connected':'AI connection pending'}</span></header><main><div className="intro"><p className="eyebrow">YOUR LEARNING WORKSPACE</p><h1>Understand more.<br/><span>Make it stick.</span></h1><p>Turn your notes into clear takeaways, build a realistic study routine, and work through questions with a tutor.</p></div><nav aria-label="Study tools">{[['notes','PDF & notes'],['chat','AI tutor'],['planner','Study planner'],['slides','Presentations']].map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</nav><div hidden={tab!=='notes'}><PdfSummarizer pages={pages} setPages={setPages}/></div><div hidden={tab!=='chat'}><ChatBox pages={pages}/></div><div hidden={tab!=='planner'}><StudyPlanner/></div><div hidden={tab!=='slides'}><Presentation pages={pages}/></div><footer>StudyForge AI · Built for learning.<br/>PDF extraction and source highlights run on your device. Text is sent to Google only when you use an AI action. Plans and chat history are saved in this browser.</footer></main></>;
 }
-
-export default App;

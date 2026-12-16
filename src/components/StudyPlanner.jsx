@@ -1,56 +1,10 @@
-import { useState } from "react";
-
-function StudyPlanner() {
-  const [goal, setGoal] = useState("");
-  const [plan, setPlan] = useState("");
-
-  const generatePlan = () => {
-    if (!goal.trim()) {
-      setPlan("Please enter a goal.");
-      return;
-    }
-
-    const newPlan =
-      "STUDY PLAN FOR " + goal +
-      "\n\nMonday:\n- Learn concepts\n- Watch tutorials" +
-      "\n\nTuesday:\n- Practice problems" +
-      "\n\nWednesday:\n- Revision" +
-      "\n\nThursday:\n- Mock tests" +
-      "\n\nFriday:\n- Project practice" +
-      "\n\nSaturday:\n- Work on weak topics" +
-      "\n\nSunday:\n- Full revision";
-
-    setPlan(newPlan);
-  };
-
-  return (
-    <section className="mx-auto max-w-4xl px-6 pb-20">
-      <div className="rounded-3xl bg-slate-800 p-8">
-        <h2 className="mb-6 text-3xl font-bold text-purple-400">
-          Study Planner
-        </h2>
-
-        <input
-          type="text"
-          value={goal}
-          onChange={(event) => setGoal(event.target.value)}
-          placeholder="Example: Learn React in 30 days"
-          className="w-full rounded-2xl bg-slate-900 p-4 text-white outline-none"
-        />
-
-        <button
-          onClick={generatePlan}
-          className="mt-5 rounded-2xl bg-purple-600 px-6 py-3 hover:bg-purple-700"
-        >
-          Generate Plan
-        </button>
-
-        <div className="mt-8 whitespace-pre-wrap rounded-2xl bg-slate-900 p-6 text-slate-300">
-          {plan}
-        </div>
-      </div>
-    </section>
-  );
+import {useState} from 'react';
+import {buildPlan,download} from '../lib/tools';
+export default function StudyPlanner(){
+ const [topics,setTopics]=useState(''),[start,setStart]=useState(new Date().toLocaleDateString('en-CA')),[days,setDays]=useState(7),[minutes,setMinutes]=useState(60),[error,setError]=useState('');
+ const [plan,setPlan]=useState(()=>{try{return JSON.parse(localStorage.getItem('studyforge-plan')||'[]');}catch{return [];}});
+ function save(next){setPlan(next);try{localStorage.setItem('studyforge-plan',JSON.stringify(next));}catch{setError('Browser storage is unavailable. Download your plan to keep it.');}}
+ function generate(e){e.preventDefault();try{save(buildPlan({topics,start,days,minutes}));setError('');}catch(e){setError(e.message);}}
+ function calendar(){const stamp=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';const escape=s=>s.replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');download('study-plan.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//StudyForge//Study Plan//EN',...plan.flatMap(d=>['BEGIN:VEVENT',`UID:${d.date}-${d.id}@studyforge`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${d.date.replaceAll('-','')}`,`SUMMARY:${escape(d.topic)}`,`DESCRIPTION:${escape(d.tasks.join('\n'))}`,'END:VEVENT']),'END:VCALENDAR'].join('\r\n'),'text/calendar');}
+ return <section className="panel"><h2>Study planner</h2><p>A schedule built around your topics and available time. Completion is saved on this device.</p><form onSubmit={generate}><label>Topics (one per line or comma separated)<textarea required value={topics} onChange={e=>setTopics(e.target.value)} placeholder="Arrays, Linked lists, Binary search" maxLength={5000}/></label><div className="form-grid"><label>Start date<input required type="date" value={start} onChange={e=>setStart(e.target.value)}/></label><label>Number of days<input type="number" min="1" max="90" value={days} onChange={e=>setDays(Number(e.target.value))}/></label><label>Minutes per day<input type="number" min="15" max="480" value={minutes} onChange={e=>setMinutes(Number(e.target.value))}/></label></div><button>Build schedule</button></form>{error&&<p className="error" role="alert">{error}</p>}{plan.length>0&&<><div className="result-heading"><h3>{plan.filter(d=>d.done).length} / {plan.length} days completed</h3><div className="actions"><button className="secondary" onClick={calendar}>Export calendar</button><button className="secondary" onClick={()=>download('study-plan.txt',plan.map(d=>`${d.date} — ${d.topic}${d.done?' (completed)':''}\n${d.tasks.join('\n')}`).join('\n\n'))}>Download plan</button></div></div><div className="schedule">{plan.map(d=><article key={d.id} className={d.done?'completed':''}><label className="check"><input type="checkbox" checked={d.done} onChange={()=>save(plan.map(p=>p.id===d.id?{...p,done:!p.done}:p))}/><strong>{d.date} · {d.topic}</strong></label><ul>{d.tasks.map((t,i)=><li key={i}>{t}</li>)}</ul><label>Edit topic<input aria-label={'Topic for '+d.date} value={d.topic} onChange={e=>save(plan.map(p=>p.id===d.id?{...p,topic:e.target.value,tasks:p.tasks.map(t=>t.replaceAll(p.topic,e.target.value))}:p))}/></label></article>)}</div><button className="secondary" onClick={()=>save([])}>Clear plan</button></>}</section>;
 }
-
-export default StudyPlanner;

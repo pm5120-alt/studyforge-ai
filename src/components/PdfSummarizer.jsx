@@ -1,44 +1,10 @@
-import { useState } from "react";
-
-function PdfSummarizer() {
-  const [fileName, setFileName] = useState("");
-  const [summary, setSummary] = useState("");
-
-  const handleFile = (event) => {
-    const file = event.target.files[0];
-
-    if (!file) {
-      return;
-    }
-
-    setFileName(file.name);
-    setSummary(
-      "Sample summary:\n\nThis document contains useful study notes and learning concepts."
-    );
-  };
-
-  return (
-    <section className="mx-auto max-w-4xl px-6 pb-20">
-      <div className="rounded-3xl bg-slate-800 p-8">
-        <h2 className="mb-6 text-3xl font-bold text-purple-400">
-          PDF Notes Summarizer
-        </h2>
-
-        <input
-          type="file"
-          accept=".pdf"
-          onChange={handleFile}
-          className="text-white"
-        />
-
-        {fileName && <p className="mt-4 text-slate-400">{fileName}</p>}
-
-        <div className="mt-8 whitespace-pre-wrap rounded-2xl bg-slate-900 p-6 text-slate-300">
-          {summary}
-        </div>
-      </div>
-    </section>
-  );
+import {useState} from 'react';
+import {extractPdf} from '../lib/pdf';
+import {summarize,contextText,download,ask} from '../lib/tools';
+export default function PdfSummarizer({pages,setPages}){
+ const [paste,setPaste]=useState(''),[name,setName]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[ai,setAi]=useState('');
+ const highlights=summarize(pages);
+ async function upload(e){const file=e.target.files[0];if(!file)return;setBusy(true);setError('');setAi('');setPages([]);try{setPages(await extractPdf(file));setName(file.name);}catch(e){setError(e.message);}finally{setBusy(false);e.target.value='';}}
+ async function explain(){setBusy(true);setError('');try{const text=contextText(pages);if(text.length>60000)throw Error('This document is too long for AI analysis. Paste a shorter excerpt (up to 60,000 characters).');setAi(await ask([{role:'user',text:'Summarize these notes with key concepts, definitions, and five self-test questions. Cite page numbers. Use only the reference text.'}],text));}catch(e){setError(e.message);}finally{setBusy(false);}}
+ return <section className="panel"><h2>PDF & notes</h2><p>Upload a text PDF (up to 20 MB / 150 pages) or paste your notes. Highlights quote your actual source with page references.</p><label className="upload">Choose PDF<input aria-label="Upload PDF" type="file" accept="application/pdf,.pdf" disabled={busy} onChange={upload}/></label><details><summary>Paste notes instead</summary><textarea aria-label="Paste notes" value={paste} onChange={e=>setPaste(e.target.value)} placeholder="Paste your study material here…" maxLength={200000}/><button disabled={busy||paste.trim().length<80} onClick={()=>{setPages([{page:1,text:paste.trim()}]);setName('Pasted notes');setAi('');setError('');}}>Read notes</button></details>{busy&&<p role="status">Processing…</p>}{error&&<p role="alert" className="error">{error}</p>}{pages.length>0&&<><div className="result-heading"><h3>{name} · {pages.length} page(s)</h3><button className="secondary" onClick={()=>{setPages([]);setName('');setAi('');}}>Clear document</button></div><h3>Source highlights</h3><p className="muted">Extractive summary: selected sentences from the document.</p><ol>{highlights.map((s,i)=><li key={i}>{s.text} <small>Page {s.page}</small></li>)}</ol><div className="actions"><button disabled={busy} onClick={explain}>Explain with Gemini & create self-test</button><button className="secondary" onClick={()=>download('study-notes.txt',ai||highlights.map(s=>`${s.text} [Page ${s.page}]`).join('\n\n'))}>Download notes</button></div>{ai&&<div className="output">{ai}</div>}<details><summary>View extracted text</summary><div className="output">{contextText(pages)}</div></details></>}</section>;
 }
-
-export default PdfSummarizer;

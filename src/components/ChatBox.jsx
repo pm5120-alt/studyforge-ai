@@ -1,60 +1,8 @@
-import { useState } from "react";
-
-function ChatBox() {
-  const [message, setMessage] = useState("");
-  const [response, setResponse] = useState("");
-
-  const handleSubmit = () => {
-    if (!message.trim()) {
-      setResponse("Please enter a question.");
-      return;
-    }
-
-    const question = message.toLowerCase();
-
-    if (question.includes("ai")) {
-      setResponse("Artificial Intelligence is technology that lets machines do tasks that normally need human intelligence.");
-    } else if (question.includes("recursion")) {
-      setResponse("Recursion is when a function calls itself until a stopping condition is reached.");
-    } else if (question.includes("study plan")) {
-      setResponse(
-        "Monday: DSA\nTuesday: Web Development\nWednesday: AI Basics\nThursday: Revision\nFriday: Projects"
-      );
-    } else if (question.includes("javascript")) {
-      setResponse("JavaScript is used to add logic and interaction to websites.");
-    } else if (question.includes("react")) {
-      setResponse("React is a JavaScript library used to build user interfaces.");
-    } else {
-      setResponse("I do not have a specific answer for that yet. Try asking about AI, React, JavaScript or recursion.");
-    }
-  };
-
-  return (
-    <section className="mx-auto max-w-4xl px-6 pb-20">
-      <div className="rounded-3xl bg-slate-800 p-8">
-        <h2 className="mb-6 text-3xl font-bold text-purple-400">AI Assistant</h2>
-
-        <textarea
-          value={message}
-          onChange={(event) => setMessage(event.target.value)}
-          placeholder="Ask a study question..."
-          className="h-40 w-full rounded-2xl bg-slate-900 p-4 text-white outline-none"
-        />
-
-        <button
-          onClick={handleSubmit}
-          className="mt-5 rounded-2xl bg-purple-600 px-6 py-3 hover:bg-purple-700"
-        >
-          Ask
-        </button>
-
-        <div className="mt-8 rounded-2xl bg-slate-900 p-6">
-          <h3 className="mb-4 text-xl font-bold">Response</h3>
-          <p className="whitespace-pre-wrap text-slate-300">{response}</p>
-        </div>
-      </div>
-    </section>
-  );
+import {useState} from 'react';
+import {ask,contextText} from '../lib/tools';
+export default function ChatBox({pages}){
+ const [messages,setMessages]=useState(()=>{try{return JSON.parse(localStorage.getItem('studyforge-chat')||'[]');}catch{return [];}}),[input,setInput]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[useNotes,setUseNotes]=useState(false);
+ function save(next){setMessages(next);try{localStorage.setItem('studyforge-chat',JSON.stringify(next));}catch{/* Storage may be disabled. */}}
+ async function submit(e){e.preventDefault();if(!input.trim()||busy)return;const next=[...messages,{role:'user',text:input.trim()}];setBusy(true);setError('');try{const context=useNotes?contextText(pages):'';if(useNotes&&!pages.length)throw Error('Upload or paste notes in PDF & notes first.');if(context.length>60000)throw Error('Use a shorter document (up to 60,000 characters).');const text=await ask(next.slice(-19),context);save([...next,{role:'model',text}]);setInput('');}catch(e){setError(e.message);}finally{setBusy(false);}}
+ return <section className="panel"><h2>AI tutor</h2><p>Ask a question, request a worked example, or keep going with a follow-up.</p><label className="check"><input type="checkbox" checked={useNotes} onChange={e=>setUseNotes(e.target.checked)}/>Use current document as reference</label><div className="conversation" aria-live="polite">{messages.map((m,i)=><article className={'message '+m.role} key={i}><strong>{m.role==='user'?'You':'StudyForge'}</strong><div>{m.text}</div></article>)}</div><form onSubmit={submit}><label>Your question<textarea required maxLength={12000} value={input} onChange={e=>setInput(e.target.value)} placeholder="e.g. Walk me through binary search with an example."/></label><div className="actions"><button disabled={busy||!input.trim()}>{busy?'Thinking…':'Ask Gemini'}</button><button type="button" className="secondary" disabled={busy} onClick={()=>{save([]);setError('');}}>Clear history</button></div></form>{error&&<p role="alert" className="error">{error}</p>}</section>;
 }
-
-export default ChatBox;
