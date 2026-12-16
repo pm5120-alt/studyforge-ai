@@ -6,7 +6,7 @@ Working study workspace: PDF.js extraction, page-cited extractive highlights, Ge
 npm ci
 npm run dev
 
-Use Vercel development to run `/api/study` locally. In Vercel set `GEMINI_API_KEY` as a server environment variable, and optionally `GEMINI_MODEL` (defaults to gemini-2.5-flash). Never prefix the key with VITE_. Redeploy after changing variables. GET `/api/study` reports configured status without exposing credentials.
+Use Vercel development to run `/api/study` locally. In Vercel set `GEMINI_API_KEY` as a server environment variable, and optionally `GEMINI_MODEL` (otherwise discovers available Flash models, with fallback on temporary model failures). Never prefix the key with VITE_. Redeploy after changing variables. GET `/api/study` reports configured status without exposing credentials.
 
 PDFs up to 20 MB / 150 pages are parsed locally. Scanned PDFs require OCR and show a clear error. Source highlights work without AI; AI actions send document text to Google after the user clicks. AI context is capped at 60,000 characters and conversations at 40,000. Browser history and plans are stored locally; clear controls remove them. No account or cross-device sync is claimed. Rate limiting in the API is best effort per warm instance; configure platform-wide protection before heavy public use.
 
